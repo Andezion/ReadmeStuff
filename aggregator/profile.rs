@@ -291,25 +291,16 @@ async fn build_profile_gated(
         if !lc_enabled {
             return Err(NOT_SELECTED.to_string());
         }
-        let api = LeetcodeApi::default();
-        let solved = api
-            .amount_of_solved_problems(&lc)
+        let p = LeetcodeApi::default()
+            .profile(&lc)
             .map_err(|e| e.to_string())?;
-        let languages = api.languages(&lc).map_err(|e| e.to_string())?;
-        let skills = api.skills(&lc).map_err(|e| e.to_string())?;
-        let badges =
-            api.badges(&lc)
-                .unwrap_or_else(|_| readme_stuff_api::leetcode::BadgesResponse {
-                    badges_count: 0,
-                    badges: vec![],
-                });
         Ok::<LeetcodeData, String>(LeetcodeData {
-            solved,
-            languages,
-            skills_advanced: skills.advanced,
-            skills_intermediate: skills.intermediate,
-            skills_fundamental: skills.fundamental,
-            badges,
+            solved: p.solved,
+            languages: p.languages,
+            skills_advanced: p.skills.advanced,
+            skills_intermediate: p.skills.intermediate,
+            skills_fundamental: p.skills.fundamental,
+            badges: p.badges,
         })
     });
 
