@@ -1,6 +1,6 @@
 use crate::{
     helpers::xml_escape,
-    matrix,
+    backdrop,
     theme::{Colors, Theme},
 };
 use readme_stuff_aggregator::widgets::LcSkillsWidget;
@@ -29,7 +29,7 @@ pub fn render_lc_skills(w: &LcSkillsWidget, theme: Theme) -> String {
     let font = c.font_family;
     let h: u32 = FIRST_Y + MAX_ROWS as u32 * ROW_H + 15;
 
-    let rain = matrix::generate(W, h, c.matrix_color, c.matrix_opacity, 0x1C00_0002, "lcsk");
+    let rain = backdrop::generate(&c, W, h, 0x1C00_0002, "lcsk");
     let max_amount = w.skills.iter().map(|s| s.amount).max().unwrap_or(1).max(1);
 
     let mut rows = String::new();
