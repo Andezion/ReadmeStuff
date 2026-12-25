@@ -1,6 +1,6 @@
 use crate::{
     helpers::{cf_rank_color, fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::CompetitiveWidget;
@@ -18,7 +18,7 @@ const DIV2: u32 = 327;
 pub fn render_competitive(w: &CompetitiveWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xCAFE_BABE, "cp");
+    let rain = backdrop::generate(&c, W, H, 0xCAFE_BABE, "cp");
 
     let cf_svg = render_cf(w, &c);
     let cw_svg = render_cw(w, &c);
