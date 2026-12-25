@@ -1,6 +1,6 @@
 use crate::{
     helpers::{cw_color, fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::CwLanguagesWidget;
@@ -16,7 +16,7 @@ pub fn render_cw_languages(w: &CwLanguagesWidget, theme: Theme) -> String {
     let font = c.font_family;
     let h: u32 = FIRST_ROW_Y + MAX_ROWS as u32 * ROW_H + 10;
 
-    let rain = matrix::generate(W, h, c.matrix_color, c.matrix_opacity, 0xCCCC_0303, "cwl");
+    let rain = backdrop::generate(&c, W, h, 0xCCCC_0303, "cwl");
 
     let max_score = w
         .languages
