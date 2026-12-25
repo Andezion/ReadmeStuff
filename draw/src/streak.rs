@@ -1,4 +1,4 @@
-use crate::{helpers::fmt_num, matrix, theme::Theme};
+use crate::{helpers::fmt_num, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::StreakWidget;
 
 const W: u32 = 495;
@@ -8,7 +8,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_streak(w: &StreakWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xBEEF_1337, "sk");
+    let rain = backdrop::generate(&c, W, H, 0xBEEF_1337, "sk");
 
     let cols: [(&str, String); 3] = [
         ("Current Streak", format!("{} days", w.current_streak)),
