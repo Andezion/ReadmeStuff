@@ -1,5 +1,6 @@
-theme = "matrix"
-color = "pink"
+theme = "bloody-mary"
+color = "red"
+canvas = "black"
 font = "monospace"
 
 [profile]
