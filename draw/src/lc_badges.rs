@@ -1,6 +1,6 @@
 use crate::{
     helpers::{fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::LcBadgesWidget;
@@ -16,7 +16,7 @@ pub fn render_lc_badges(w: &LcBadgesWidget, theme: Theme) -> String {
     let font = c.font_family;
     let h: u32 = FIRST_ROW_Y + MAX_ROWS as u32 * ROW_H + 10;
 
-    let rain = matrix::generate(W, h, c.matrix_color, c.matrix_opacity, 0x1C00_0004, "lcb");
+    let rain = backdrop::generate(&c, W, h, 0x1C00_0004, "lcb");
 
     let total_str = fmt_num(w.total as u64);
 
