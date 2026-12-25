@@ -1,4 +1,4 @@
-use crate::{helpers::fmt_num, matrix, theme::Theme};
+use crate::{helpers::fmt_num, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::GithubSocialWidget;
 
 const W: u32 = 495;
@@ -8,7 +8,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_github_social(w: &GithubSocialWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x5566_CCDD, "gso");
+    let rain = backdrop::generate(&c, W, H, 0x5566_CCDD, "gso");
 
     let stats: [(&str, String); 2] = [
         ("Followers", fmt_num(w.followers as u64)),
