@@ -1,7 +1,9 @@
 use crate::registry;
-use readme_stuff_config::{ColorChoice, Config, FontChoice, ThemeChoice, mosaic_file_name};
+use readme_stuff_config::{
+    CanvasChoice, ColorChoice, Config, FontChoice, ThemeChoice, mosaic_file_name,
+};
 use readme_stuff_draw::{
-    Align, ColorScheme, DEFAULT_HEIGHT, Font, Theme, Tile, Tint, compose, parse_lines,
+    Align, Canvas, ColorScheme, DEFAULT_HEIGHT, Font, Theme, Tile, Tint, compose, parse_lines,
     render_text_card,
 };
 use std::collections::HashSet;
@@ -64,10 +66,17 @@ fn source_errors(s: &readme_stuff_aggregator::models::SourceStatus) -> Vec<(&'st
     .collect()
 }
 
-pub fn draw_theme(theme: ThemeChoice, color: ColorChoice, font: FontChoice) -> Theme {
+pub fn draw_theme(
+    theme: ThemeChoice,
+    color: ColorChoice,
+    canvas: CanvasChoice,
+    font: FontChoice,
+) -> Theme {
     Theme {
         scheme: match theme {
             ThemeChoice::Matrix => ColorScheme::Matrix,
+            ThemeChoice::BloodyMary => ColorScheme::BloodyMary,
+            ThemeChoice::Winter => ColorScheme::Winter,
         },
         font: match font {
             FontChoice::Monospace => Font::Monospace,
@@ -83,6 +92,18 @@ pub fn draw_theme(theme: ThemeChoice, color: ColorChoice, font: FontChoice) -> T
             ColorChoice::Yellow => Tint::Yellow,
             ColorChoice::White => Tint::White,
             ColorChoice::Rainbow => Tint::Rainbow,
+        },
+        canvas: match canvas {
+            CanvasChoice::Auto => Canvas::Auto,
+            CanvasChoice::Dark => Canvas::Dark,
+            CanvasChoice::Black => Canvas::Black,
+            CanvasChoice::White => Canvas::White,
+            CanvasChoice::Ice => Canvas::Ice,
+            CanvasChoice::Teal => Canvas::Teal,
+            CanvasChoice::Navy => Canvas::Navy,
+            CanvasChoice::Wine => Canvas::Wine,
+            CanvasChoice::Forest => Canvas::Forest,
+            CanvasChoice::Plum => Canvas::Plum,
         },
     }
 }
@@ -112,7 +133,7 @@ pub async fn build(cfg: &Config, out_dir: &Path) -> Result<BuildOutput, String> 
     let needed = needed_credentials(cfg);
     let profile =
         readme_stuff_aggregator::profile::build_profile_selective(&cfg.profile, &needed).await;
-    let theme = draw_theme(cfg.theme, cfg.color, cfg.font);
+    let theme = draw_theme(cfg.theme, cfg.color, cfg.canvas, cfg.font);
 
     let mut outcomes = Vec::new();
     let mut row_svgs: Vec<String> = Vec::new();
@@ -194,7 +215,7 @@ pub async fn build(cfg: &Config, out_dir: &Path) -> Result<BuildOutput, String> 
         }
 
         let mosaic = compose(cfg.layout.canvas_width, y, theme, &mosaic_tiles)?;
-        let name = mosaic_file_name(cfg.theme, cfg.color);
+        let name = mosaic_file_name(cfg.theme, cfg.color, cfg.canvas);
         Some(write_svg(out_dir, &name, &mosaic)?)
     };
 
@@ -370,6 +391,7 @@ mod tests {
             profile: ProfileConfig::default(),
             theme: ThemeChoice::Matrix,
             color: ColorChoice::Green,
+            canvas: CanvasChoice::Auto,
             font: readme_stuff_config::FontChoice::default(),
             layout: Layout {
                 canvas_width: 990,
@@ -405,6 +427,7 @@ mod tests {
             profile: ProfileConfig::default(),
             theme: ThemeChoice::Matrix,
             color: ColorChoice::Green,
+            canvas: CanvasChoice::Auto,
             font: readme_stuff_config::FontChoice::default(),
             layout: Layout {
                 canvas_width: 990,
