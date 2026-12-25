@@ -3,7 +3,7 @@ use readme_stuff_catalog::BuildOutput;
 use readme_stuff_catalog::registry::{self, WidgetSpec};
 use readme_stuff_catalog::{DiscoveredWidget, Rect as PixelRect};
 use readme_stuff_config::{
-    ColorChoice, Config, Credential, FontChoice, Layout, PlacedWidget, ProfileConfig, Row,
+    CanvasChoice, ColorChoice, Config, Credential, FontChoice, Layout, PlacedWidget, ProfileConfig, Row,
     TextCardConfig, ThemeChoice, io,
 };
 use readme_stuff_draw::{Align, HAlign, PlacedTile, VAlign};
@@ -35,6 +35,11 @@ pub enum Screen {
 pub enum StyleField {
     Theme,
     Color,
+    Canvas,
+}
+
+impl StyleField {
+    const ALL: [StyleField; 3] = [StyleField::Theme, StyleField::Color, StyleField::Canvas];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -260,6 +265,7 @@ pub struct App {
 
     pub theme: ThemeChoice,
     pub color: ColorChoice,
+    pub canvas: CanvasChoice,
     pub style_focus: StyleField,
 }
 
@@ -301,6 +307,7 @@ impl App {
             editor: EditorState::new(),
             theme: ThemeChoice::default(),
             color: ColorChoice::default(),
+            canvas: CanvasChoice::default(),
             style_focus: StyleField::Theme,
         };
         if let Some((path, cfg)) = existing {
@@ -507,6 +514,7 @@ fn base_config(app: &App, layout: Layout) -> Config {
         },
         theme: app.theme,
         color: app.color,
+        canvas: app.canvas,
         font: FontChoice::default(),
         layout,
         text_card: TextCardConfig {
@@ -540,6 +548,7 @@ pub fn load_into(app: &mut App, cfg: &Config) {
     app.text_card_file = single_line(cfg.text_card.file.as_deref().unwrap_or(""));
     app.theme = cfg.theme;
     app.color = cfg.color;
+    app.canvas = cfg.canvas;
     app.selected = cfg
         .layout
         .rows
@@ -632,7 +641,7 @@ fn handle_main_menu_key(app: &mut App, key: KeyEvent) {
 }
 
 pub fn current_theme(app: &App) -> readme_stuff_draw::Theme {
-    readme_stuff_catalog::draw_theme(app.theme, app.color, FontChoice::default())
+    readme_stuff_catalog::draw_theme(app.theme, app.color, app.canvas, FontChoice::default())
 }
 
 fn step<T: Copy + PartialEq>(all: &[T], current: T, delta: i32) -> T {
@@ -644,11 +653,11 @@ fn step<T: Copy + PartialEq>(all: &[T], current: T, delta: i32) -> T {
 fn handle_style_key(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Esc | KeyCode::Enter => app.screen = Screen::MainMenu,
-        KeyCode::Tab | KeyCode::BackTab | KeyCode::Left | KeyCode::Right => {
-            app.style_focus = match app.style_focus {
-                StyleField::Theme => StyleField::Color,
-                StyleField::Color => StyleField::Theme,
-            };
+        KeyCode::Tab | KeyCode::Right => {
+            app.style_focus = step(&StyleField::ALL, app.style_focus, 1);
+        }
+        KeyCode::BackTab | KeyCode::Left => {
+            app.style_focus = step(&StyleField::ALL, app.style_focus, -1);
         }
         KeyCode::Up | KeyCode::Char('k') | KeyCode::Down | KeyCode::Char('j') => {
             let delta = if matches!(key.code, KeyCode::Up | KeyCode::Char('k')) {
@@ -657,8 +666,15 @@ fn handle_style_key(app: &mut App, key: KeyEvent) {
                 1
             };
             match app.style_focus {
-                StyleField::Theme => app.theme = step(&ThemeChoice::ALL, app.theme, delta),
+                StyleField::Theme => {
+                    let next = step(&ThemeChoice::ALL, app.theme, delta);
+                    if app.color == app.theme.signature_color() {
+                        app.color = next.signature_color();
+                    }
+                    app.theme = next;
+                }
                 StyleField::Color => app.color = step(&ColorChoice::ALL, app.color, delta),
+                StyleField::Canvas => app.canvas = step(&CanvasChoice::ALL, app.canvas, delta),
             }
         }
         _ => {}
@@ -1799,14 +1815,35 @@ mod tests {
     }
 
     #[test]
+    fn switching_theme_brings_its_color_unless_one_was_picked() {
+        let mut app = App::new(None);
+        handle_key(&mut app, KeyEvent::from(KeyCode::Char('s')));
+        handle_key(&mut app, KeyEvent::from(KeyCode::Down));
+        assert_eq!(app.theme, ThemeChoice::BloodyMary);
+        assert_eq!(app.color, ColorChoice::Red);
+
+        app.color = ColorChoice::Purple;
+        handle_key(&mut app, KeyEvent::from(KeyCode::Down));
+        assert_eq!(app.theme, ThemeChoice::Winter);
+        assert_eq!(app.color, ColorChoice::Purple);
+
+        handle_key(&mut app, KeyEvent::from(KeyCode::Left));
+        assert_eq!(app.style_focus, StyleField::Canvas);
+        handle_key(&mut app, KeyEvent::from(KeyCode::Down));
+        assert_eq!(to_config(&app).canvas, CanvasChoice::Dark);
+    }
+
+    #[test]
     fn resumed_config_restores_style() {
         let cfg = Config {
             color: ColorChoice::Purple,
+            canvas: CanvasChoice::Navy,
             ..Default::default()
         };
         let mut app = App::new(None);
         load_into(&mut app, &cfg);
         assert_eq!(app.color, ColorChoice::Purple);
+        assert_eq!(app.canvas, CanvasChoice::Navy);
         assert_eq!(current_theme(&app).tint, readme_stuff_draw::Tint::Purple);
     }
 
