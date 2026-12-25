@@ -1,4 +1,4 @@
-use crate::{helpers::xml_escape, matrix, theme::Theme};
+use crate::{helpers::xml_escape, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::LinkedinWidget;
 
 const W: u32 = 495;
@@ -8,7 +8,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_linkedin(w: &LinkedinWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x00_77B5, "lin");
+    let rain = backdrop::generate(&c, W, H, 0x00_77B5, "lin");
 
     let name = xml_escape(&w.name);
     let url = xml_escape(&w.profile_url);
