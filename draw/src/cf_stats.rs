@@ -1,4 +1,4 @@
-use crate::{helpers::fmt_num, matrix, theme::Theme};
+use crate::{helpers::fmt_num, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::CfStatsWidget;
 
 const W: u32 = 495;
@@ -8,7 +8,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_cf_stats(w: &CfStatsWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xCF_5678, "cfs");
+    let rain = backdrop::generate(&c, W, H, 0xCF_5678, "cfs");
 
     let contribution_str = if w.contribution >= 0 {
         format!("+{}", w.contribution)
