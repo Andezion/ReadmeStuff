@@ -1,6 +1,6 @@
 use crate::{
     helpers::{fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::{EngagementWidget, GithubVisitorsWidget};
@@ -84,14 +84,7 @@ pub fn render_github_visitors(w: &GithubVisitorsWidget, theme: Theme) -> String 
     let repo_list_bottom = REPO_LIST_START_Y + MAX_REPOS as u32 * REPO_ROW_H;
     let (spark_svg, spark_h) = render_sparkline(w, repo_list_bottom, &c);
     let height = repo_list_bottom + spark_h + 16;
-    let rain = matrix::generate(
-        W,
-        height,
-        c.matrix_color,
-        c.matrix_opacity,
-        0xABCD_1234,
-        "gvs",
-    );
+    let rain = backdrop::generate(&c, W, height, 0xABCD_1234, "gvs");
 
     let stats_svg = format!(
         "<text x=\"25\" y=\"88\" font-family=\"{font}\" font-size=\"22\" font-weight=\"700\" fill=\"{tv}\">{views}</text>\
@@ -252,14 +245,7 @@ pub fn render_github_engagement(w: &EngagementWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
     let height = ENGAGEMENT_LIST_START_Y + ENGAGEMENT_MAX_ROWS as u32 * ENGAGEMENT_ROW_H + 16;
-    let rain = matrix::generate(
-        W,
-        height,
-        c.matrix_color,
-        c.matrix_opacity,
-        0x5EED_1234,
-        "gge",
-    );
+    let rain = backdrop::generate(&c, W, height, 0x5EED_1234, "gge");
 
     let stats_svg = format!(
         "<text x=\"25\" y=\"80\" font-family=\"{font}\" font-size=\"22\" font-weight=\"700\" fill=\"{tv}\">{stars}</text>\
@@ -339,14 +325,7 @@ pub fn render_github_commit_streak(
     use crate::helpers::fmt_num;
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(
-        495,
-        150,
-        c.matrix_color,
-        c.matrix_opacity,
-        0xDEAD_BEEF,
-        "gcs",
-    );
+    let rain = backdrop::generate(&c, 495, 150, 0xDEAD_BEEF, "gcs");
 
     let fmt_date = |d: Option<chrono::NaiveDate>| {
         d.map(|dt| dt.format("%b %d %Y").to_string())
