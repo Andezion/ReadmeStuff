@@ -1,6 +1,6 @@
 use crate::{
     helpers::{cf_rank_color, fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::CfRatingWidget;
@@ -12,7 +12,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_cf_rating(w: &CfRatingWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xCF_1234, "cfr");
+    let rain = backdrop::generate(&c, W, H, 0xCF_1234, "cfr");
 
     let rank_color = cf_rank_color(&c, &w.rank);
     let max_rank_color = cf_rank_color(&c, &w.max_rank);
