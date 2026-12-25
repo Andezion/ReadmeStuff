@@ -1,9 +1,12 @@
+mod backdrop;
+mod bloody;
 pub mod canvas;
 pub mod compose;
 mod helpers;
 mod matrix;
 mod rng;
 pub mod theme;
+mod winter;
 
 // Custom text-to-SVG rendering
 mod text_card;
@@ -44,7 +47,7 @@ mod streak;
 
 pub use canvas::{PlacedTile, compose_freeform, svg_size};
 pub use compose::{Tile, compose};
-pub use theme::{ColorScheme, Font, Theme, Tint};
+pub use theme::{Canvas, ColorScheme, Font, Theme, Tint};
 
 pub mod sizes {
     pub const CONTRIBUTION_GRID: (u32, u32) = crate::contribution_grid::SIZE;
