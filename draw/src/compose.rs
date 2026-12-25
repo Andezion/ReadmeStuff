@@ -1,4 +1,4 @@
-use crate::theme::Theme;
+use crate::{backdrop, theme::Theme};
 
 fn find_g_block(svg: &str, marker: &str) -> Option<(usize, usize)> {
     let tag_start = svg.find(marker)?;
@@ -134,17 +134,24 @@ pub fn compose(
     for (slot, tile) in tiles.iter().enumerate() {
         let (rain, content) = extract_widget(tile.svg)
             .ok_or_else(|| format!("tile {slot}: could not parse widget svg"))?;
-        let rain = namespace_rain(&rain, slot);
-        rain_layer.push_str(&format!(
-            r#"<g transform="translate({x},{y})">{rain}</g>"#,
-            x = tile.x,
-            y = tile.y
-        ));
+        if !theme.scheme.spans_canvas() {
+            let rain = namespace_rain(&rain, slot);
+            rain_layer.push_str(&format!(
+                r#"<g transform="translate({x},{y})">{rain}</g>"#,
+                x = tile.x,
+                y = tile.y
+            ));
+        }
         content_layer.push_str(&format!(
             r#"<g transform="translate({x},{y})">{content}</g>"#,
             x = tile.x,
             y = tile.y
         ));
+    }
+
+    if theme.scheme.spans_canvas() {
+        let prefix = format!("bg{canvas_h}x");
+        rain_layer = backdrop::generate(&c, canvas_w, canvas_h, 0x00B1_00D5, &prefix);
     }
 
     Ok(format!(
@@ -234,6 +241,26 @@ mod tests {
         assert_eq!(out.matches("@keyframes aa0s1{").count(), 1);
         assert_eq!(out.matches("hello aa").count(), 2);
         assert_eq!(out.matches("rx=\"6\"").count(), 3);
+    }
+
+    #[test]
+    fn spanning_themes_draw_one_backdrop_instead_of_one_per_tile() {
+        use crate::theme::ColorScheme;
+        let a = widget(100, 50, "aa");
+        for scheme in [ColorScheme::BloodyMary, ColorScheme::Winter] {
+            let theme = Theme {
+                scheme,
+                ..Theme::DARK
+            };
+            let tiles = [0, 50].map(|y| Tile { svg: &a, x: 0, y });
+            let out = compose(100, 100, theme, &tiles).expect("compose should succeed");
+            assert!(!out.contains("@keyframes aa0"), "tile backdrop leaked");
+            assert!(out.contains("@keyframes bg100x"));
+            assert_eq!(out.matches("hello aa").count(), 2);
+
+            let (_, content) = extract_widget(&out).expect("should parse");
+            assert!(!content.contains("@keyframes"));
+        }
     }
 
     #[test]
