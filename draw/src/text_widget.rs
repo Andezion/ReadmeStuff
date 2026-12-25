@@ -1,5 +1,5 @@
 use crate::{
-    matrix,
+    backdrop,
     text_glyph::{Align, Font, HAlign, VAlign},
     theme::Theme,
 };
@@ -55,14 +55,7 @@ pub fn render_text_widget(
         baseline += line_height;
     }
 
-    let rain = matrix::generate(
-        width,
-        height,
-        c.matrix_color,
-        c.matrix_opacity,
-        0x7EA7_7EA7,
-        "tw",
-    );
+    let rain = backdrop::generate(&c, width, height, 0x7EA7_7EA7, "tw");
 
     format!(
         r#"<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">
