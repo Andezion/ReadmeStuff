@@ -1,4 +1,4 @@
-use crate::{matrix, theme::Theme};
+use crate::{backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::GithubHeatmapWidget;
 
 const W: u32 = 495;
@@ -6,11 +6,8 @@ const H: u32 = 210;
 pub const SIZE: (u32, u32) = (W, H);
 const LABEL_X: u32 = 25;
 const BAR_X: u32 = 65;
-/// Right edge of the content area (matches the separator line end).
 const RIGHT_X: u32 = 470;
-/// Gap between the end of the bar track and the start of the number.
 const COUNT_GAP: u32 = 10;
-/// Conservative per-character width for 11px text (covers monospace fonts).
 const CHAR_W: f64 = 7.0;
 const ROW_H: u32 = 19;
 const FIRST_Y: u32 = 70;
@@ -20,7 +17,7 @@ const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 pub fn render_github_heatmap(w: &GithubHeatmapWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x7788_EEFF, "ghm");
+    let rain = backdrop::generate(&c, W, H, 0x7788_EEFF, "ghm");
 
     let max_val = *w.weekday_distribution.iter().max().unwrap_or(&1).max(&1);
     let (bar_max_w, count_x) = layout(&w.weekday_distribution);
