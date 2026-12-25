@@ -5,6 +5,6 @@ pub mod schema;
 
 pub use credential::{Credential, Requirement};
 pub use schema::{
-    ColorChoice, Config, FontChoice, Layout, PlacedWidget, ProfileConfig, Row, TextCardConfig,
-    ThemeChoice, mosaic_file_name,
+    CanvasChoice, ColorChoice, Config, FontChoice, Layout, PlacedWidget, ProfileConfig, Row,
+    TextCardConfig, ThemeChoice, mosaic_file_name,
 };
