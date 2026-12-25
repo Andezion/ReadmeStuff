@@ -1,4 +1,4 @@
-use crate::{matrix, theme::Theme};
+use crate::{backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::GithubMonthlyWidget;
 
 const W: u32 = 495;
@@ -12,7 +12,7 @@ const LABEL_Y: u32 = 181;
 pub fn render_github_monthly(w: &GithubMonthlyWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x9900_CC11, "gmo");
+    let rain = backdrop::generate(&c, W, H, 0x9900_CC11, "gmo");
 
     let n = w.months.len().max(1) as u32;
     let available_w = W - 2 * PAD;
