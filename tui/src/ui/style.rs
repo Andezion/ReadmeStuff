@@ -5,7 +5,7 @@ use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::Paragraph;
-use readme_stuff_config::{ColorChoice, ThemeChoice, mosaic_file_name};
+use readme_stuff_config::{CanvasChoice, ColorChoice, ThemeChoice, mosaic_file_name};
 
 pub fn draw(frame: &mut Frame, app: &mut App) {
     let area = frame.area();
@@ -19,11 +19,16 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         .split(area);
     let cols = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(40), Constraint::Percentage(60)])
+        .constraints([
+            Constraint::Percentage(44),
+            Constraint::Percentage(28),
+            Constraint::Percentage(28),
+        ])
         .split(rows[0]);
 
     draw_themes(frame, app, cols[0]);
     draw_colors(frame, app, cols[1]);
+    draw_canvases(frame, app, cols[2]);
     draw_preview(frame, app, rows[1]);
 
     let help = Paragraph::new(Line::from(
@@ -80,6 +85,8 @@ fn draw_themes(frame: &mut Frame, app: &App, area: Rect) {
 fn theme_description(t: ThemeChoice) -> &'static str {
     match t {
         ThemeChoice::Matrix => "falling glyph rain",
+        ThemeChoice::BloodyMary => "blood splats that drip",
+        ThemeChoice::Winter => "icy paisley and snowflakes",
     }
 }
 
@@ -102,6 +109,32 @@ fn draw_colors(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(para, area);
 }
 
+fn draw_canvases(frame: &mut Frame, app: &App, area: Rect) {
+    let focused = app.style_focus == StyleField::Canvas;
+    let lines: Vec<Line> = CanvasChoice::ALL
+        .iter()
+        .map(|&c| {
+            let selected = c == app.canvas;
+            Line::from(vec![
+                marker(selected),
+                canvas_swatch(app.theme, c),
+                Span::raw(" "),
+                Span::styled(c.slug(), row_style(selected, focused)),
+            ])
+        })
+        .collect();
+    let para = Paragraph::new(Text::from(lines))
+        .style(Style::default().bg(PALETTE.bg))
+        .block(theme::focusable_block("canvas color", focused));
+    frame.render_widget(para, area);
+}
+
+fn canvas_swatch(t: ThemeChoice, c: CanvasChoice) -> Span<'static> {
+    let theme = readme_stuff_catalog::draw_theme(t, ColorChoice::default(), c, Default::default());
+    let color = parse_hex(theme.canvas.hex(theme.scheme)).unwrap_or(PALETTE.bg);
+    Span::styled("████", Style::default().fg(color))
+}
+
 fn swatch(c: ColorChoice) -> Vec<Span<'static>> {
     match hex(c) {
         Some(color) => vec![Span::styled("████", Style::default().fg(color))],
@@ -120,8 +153,16 @@ const RAINBOW: [Color; 4] = [
 ];
 
 fn hex(c: ColorChoice) -> Option<Color> {
-    let theme = readme_stuff_catalog::draw_theme(ThemeChoice::Matrix, c, Default::default());
-    let raw = theme.tint.hex()?;
+    let theme = readme_stuff_catalog::draw_theme(
+        ThemeChoice::Matrix,
+        c,
+        CanvasChoice::default(),
+        Default::default(),
+    );
+    parse_hex(theme.tint.hex()?)
+}
+
+fn parse_hex(raw: &str) -> Option<Color> {
     let v = u32::from_str_radix(raw.trim_start_matches('#'), 16).ok()?;
     Some(Color::Rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
 }
@@ -129,13 +170,15 @@ fn hex(c: ColorChoice) -> Option<Color> {
 fn draw_preview(frame: &mut Frame, app: &App, area: Rect) {
     let mut spans = vec![Span::raw("mosaic will be saved as ")];
     spans.push(Span::styled(
-        mosaic_file_name(app.theme, app.color),
+        mosaic_file_name(app.theme, app.color, app.canvas),
         Style::default()
             .fg(PALETTE.title)
             .add_modifier(Modifier::BOLD),
     ));
     spans.push(Span::raw("   "));
     spans.extend(swatch(app.color));
+    spans.push(Span::raw(" on "));
+    spans.push(canvas_swatch(app.theme, app.canvas));
     let para = Paragraph::new(Line::from(spans))
         .style(Style::default().fg(PALETTE.text_primary).bg(PALETTE.bg))
         .block(theme::block("preview"));
