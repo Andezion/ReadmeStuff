@@ -1,4 +1,4 @@
-use crate::{helpers::xml_escape, matrix, theme::Theme};
+use crate::{helpers::xml_escape, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::LangsWidget;
 
 const W: u32 = 495;
@@ -12,7 +12,7 @@ const PCT_X: u32 = W - PAD;
 pub fn render_langs(w: &LangsWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xFACE_FEED, "ln");
+    let rain = backdrop::generate(&c, W, H, 0xFACE_FEED, "ln");
 
     let row_y: [u32; 5] = [75, 99, 123, 147, 171];
 
