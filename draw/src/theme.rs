@@ -1,6 +1,49 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColorScheme {
     Matrix,
+    BloodyMary,
+    Winter,
+}
+
+impl ColorScheme {
+    pub(crate) fn spans_canvas(self) -> bool {
+        !matches!(self, ColorScheme::Matrix)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Canvas {
+    Auto,
+    Dark,
+    Black,
+    White,
+    Ice,
+    Teal,
+    Navy,
+    Wine,
+    Forest,
+    Plum,
+}
+
+impl Canvas {
+    pub fn hex(self, scheme: ColorScheme) -> &'static str {
+        match self {
+            Canvas::Auto => match scheme {
+                ColorScheme::Matrix => Canvas::Dark.hex(scheme),
+                ColorScheme::BloodyMary => Canvas::White.hex(scheme),
+                ColorScheme::Winter => Canvas::Teal.hex(scheme),
+            },
+            Canvas::Dark => "#0d1117",
+            Canvas::Black => "#000000",
+            Canvas::White => "#ffffff",
+            Canvas::Ice => "#dff3fb",
+            Canvas::Teal => "#0c6964",
+            Canvas::Navy => "#0b1f3f",
+            Canvas::Wine => "#2b0a10",
+            Canvas::Forest => "#0c2a1c",
+            Canvas::Plum => "#24103a",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +93,15 @@ impl Tint {
                 hsl_to_hex(hue, 1.0, 0.55)
             }
         }
+    }
+
+    pub(crate) fn shade(self, hue_shift: f64, s: f64, l: f64, x: f64, width: u32) -> String {
+        let s = if self == Tint::White { 0.0 } else { s };
+        let hue = match self.hex().and_then(hex_to_hsl) {
+            Some((h, _, _)) => h,
+            None => (x / f64::from(width.max(1))).clamp(0.0, 1.0) * 360.0,
+        };
+        hsl_to_hex((hue + hue_shift).rem_euclid(360.0), s, l)
     }
 
     pub fn recolor(self, hex: &str, x: u32, width: u32) -> String {
@@ -126,6 +178,7 @@ pub struct Theme {
     pub scheme: ColorScheme,
     pub font: Font,
     pub tint: Tint,
+    pub canvas: Canvas,
 }
 
 impl Theme {
@@ -133,10 +186,14 @@ impl Theme {
         scheme: ColorScheme::Matrix,
         font: Font::Monospace,
         tint: Tint::Green,
+        canvas: Canvas::Auto,
     };
 }
 
 pub(crate) struct Colors {
+    pub scheme: ColorScheme,
+    pub light: bool,
+    pub lift: f64,
     pub bg: &'static str,
     pub border: String,
     pub separator: String,
@@ -159,21 +216,23 @@ fn font_family(font: Font) -> &'static str {
 struct Palette {
     hue: f64,
     chroma: f64,
+    light: bool,
+    lift: f64,
 }
 
 impl Palette {
-    fn from_tint(tint: Tint) -> Option<Palette> {
-        match tint {
-            Tint::Rainbow => None,
-            Tint::White => Some(Palette {
-                hue: 0.0,
-                chroma: 0.0,
-            }),
-            _ => {
-                let (hue, _, _) = tint.hex().and_then(hex_to_hsl)?;
-                Some(Palette { hue, chroma: 1.0 })
-            }
-        }
+    fn new(tint: Tint, light: bool, lift: f64) -> Option<Palette> {
+        let (hue, chroma) = match tint {
+            Tint::Rainbow => return None,
+            Tint::White => (0.0, 0.0),
+            _ => (tint.hex().and_then(hex_to_hsl)?.0, 1.0),
+        };
+        Some(Palette {
+            hue,
+            chroma,
+            light,
+            lift,
+        })
     }
 
     fn hsl(self, hue_shift: f64, s: f64, l: f64) -> String {
@@ -188,54 +247,93 @@ impl Palette {
             i.min(n - 1) as f64 / (n - 1) as f64
         };
         let drift = if i.is_multiple_of(2) { -1.0 } else { 1.0 } * 10.0 * t;
-        self.hsl(drift, 0.95 - 0.35 * t, 0.80 - 0.40 * t)
+        let l = if self.light {
+            0.26 + 0.32 * t
+        } else {
+            (0.80 - 0.40 * t + self.lift).min(0.90)
+        };
+        self.hsl(drift, 0.95 - 0.35 * t, l)
     }
 
     fn level(self, t: f64) -> String {
         let t = t.clamp(0.0, 1.0);
-        self.hsl(0.0, 0.25 + 0.75 * t, 0.50 + 0.25 * t)
+        let l = if self.light {
+            0.45 - 0.15 * t
+        } else {
+            0.50 + 0.25 * t + self.lift
+        };
+        self.hsl(0.0, 0.25 + 0.75 * t, l)
+    }
+}
+
+fn for_light_canvas(hex: &str) -> String {
+    match hex_to_hsl(hex) {
+        Some((h, s, l)) => hsl_to_hex(h, s, l.min(0.38)),
+        None => hex.to_string(),
     }
 }
 
 impl Colors {
+    fn original(&self, hex: &str) -> String {
+        if self.light {
+            for_light_canvas(hex)
+        } else {
+            hex.to_string()
+        }
+    }
+
     pub fn series(&self, i: usize, n: usize, original: &str) -> String {
-        match Palette::from_tint(self.matrix_color) {
+        match Palette::new(self.matrix_color, self.light, self.lift) {
             Some(p) => p.series(i, n),
-            None => original.to_string(),
+            None => self.original(original),
         }
     }
 
     pub fn ranked(&self, t: f64, original: &str) -> String {
-        match Palette::from_tint(self.matrix_color) {
+        match Palette::new(self.matrix_color, self.light, self.lift) {
             Some(p) => p.level(t),
-            None => original.to_string(),
+            None => self.original(original),
         }
     }
 }
 
 impl Theme {
     pub(crate) fn colors(self) -> Colors {
-        let font_family = font_family(self.font);
-        match self.scheme {
-            ColorScheme::Matrix => {
-                let accent = self.tint.hex().unwrap_or("#00ff41").to_string();
-                let tinted = |s: f64, l: f64, fallback: &str| match Palette::from_tint(self.tint) {
-                    Some(p) => p.hsl(0.0, s, l),
-                    None => fallback.to_string(),
-                };
-                Colors {
-                    bg: "#0d1117",
-                    border: tinted(0.30, 0.22, "#30363d"),
-                    separator: tinted(0.30, 0.15, "#21262d"),
-                    title: tinted(0.95, 0.70, "#58a6ff"),
-                    text_primary: "#e6edf3",
-                    text_secondary: tinted(0.20, 0.62, "#8b949e"),
-                    accent,
-                    matrix_color: self.tint,
-                    matrix_opacity: 0.22,
-                    font_family,
-                }
+        let bg = self.canvas.hex(self.scheme);
+        let bg_l = hex_to_hsl(bg).map_or(0.0, |(_, _, l)| l);
+        let light = bg_l > 0.5;
+        let lift = if !light && bg_l > 0.2 { 0.20 } else { 0.0 };
+        let tinted = |s: f64, dark: f64, bright: f64, on_dark: &str, on_light: &str| {
+            let (l, fallback) = if light {
+                (bright, on_light)
+            } else {
+                (dark + lift, on_dark)
+            };
+            match Palette::new(self.tint, light, lift) {
+                Some(p) => p.hsl(0.0, s, l),
+                None => fallback.to_string(),
             }
+        };
+        let accent = self.tint.hex().unwrap_or("#00ff41");
+
+        Colors {
+            scheme: self.scheme,
+            light,
+            lift,
+            bg,
+            border: tinted(0.30, 0.22, 0.78, "#30363d", "#d0d7de"),
+            separator: tinted(0.30, 0.15 - lift * 0.4, 0.85, "#21262d", "#d8dee4"),
+            title: tinted(0.95, 0.70, 0.30, "#58a6ff", "#0969da"),
+            text_primary: if light { "#1f2328" } else { "#e6edf3" },
+            text_secondary: tinted(0.20, 0.62, 0.32, "#8b949e", "#59636e"),
+            accent: if light {
+                for_light_canvas(accent)
+            } else {
+                accent.to_string()
+            },
+            matrix_color: self.tint,
+            matrix_opacity: if light { 0.40 } else { 0.22 },
+            font_family: font_family(self.font),
         }
     }
 }
