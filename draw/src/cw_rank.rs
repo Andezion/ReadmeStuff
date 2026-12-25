@@ -1,6 +1,6 @@
 use crate::{
     helpers::{cw_color, fmt_num, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::CwRankWidget;
@@ -12,7 +12,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_cw_rank(w: &CwRankWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0xCCCC_0101, "cwr");
+    let rain = backdrop::generate(&c, W, H, 0xCCCC_0101, "cwr");
 
     let kyu_css_color = cw_color(&c, &w.rank_color);
 
