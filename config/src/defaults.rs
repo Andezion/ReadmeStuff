@@ -1,5 +1,5 @@
 use crate::schema::{
-    ColorChoice, Config, FontChoice, Layout, PlacedWidget, ProfileConfig, Row, TextCardConfig, ThemeChoice,
+    CanvasChoice, ColorChoice, Config, FontChoice, Layout, PlacedWidget, ProfileConfig, Row, TextCardConfig, ThemeChoice,
 };
 
 pub fn default_config() -> Config {
@@ -15,6 +15,7 @@ pub fn default_config() -> Config {
         },
         theme: ThemeChoice::Matrix,
         color: ColorChoice::Green,
+        canvas: CanvasChoice::Auto,
         font: FontChoice::Monospace,
         layout: Layout {
             canvas_width: 990,
