@@ -17,9 +17,10 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Line::from("[T] Create text widget"),
         Line::from("[W] Select widgets & build README"),
         Line::from(format!(
-            "[S] Style: {} / {}",
+            "[S] Style: {} / {} / {} canvas",
             app.theme.slug(),
-            app.color.slug()
+            app.color.slug(),
+            app.canvas.slug()
         )),
         Line::from(""),
         Line::from("[Esc] Quit"),
