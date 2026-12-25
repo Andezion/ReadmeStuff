@@ -1,6 +1,6 @@
 use crate::{
     helpers::{fmt_num, rank_color, xml_escape},
-    matrix,
+    backdrop,
     theme::Theme,
 };
 use readme_stuff_aggregator::widgets::GithubStatsWidget;
@@ -12,7 +12,7 @@ pub const SIZE: (u32, u32) = (W, H);
 pub fn render_github_stats(w: &GithubStatsWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x1337_DEAD, "gs");
+    let rain = backdrop::generate(&c, W, H, 0x1337_DEAD, "gs");
     let rcolor = rank_color(&c, &w.rank);
     let display_name = w.name.as_deref().unwrap_or(&w.login);
 
