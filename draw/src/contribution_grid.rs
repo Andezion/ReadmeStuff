@@ -1,4 +1,4 @@
-use crate::{matrix, rng::Lcg, theme::Theme};
+use crate::{backdrop, rng::Lcg, theme::Theme};
 use chrono::{Datelike, Utc};
 use readme_stuff_aggregator::widgets::ContributionGridWidget;
 
@@ -13,6 +13,7 @@ const GRID_TOP: i32 = 74;
 const H: u32 = 218;
 
 const FLASH_COLOR: &str = "#a9ffcf";
+const FLASH_COLOR_LIGHT: &str = "#0b3d1c";
 const BASE_DARKEN: f64 = 0.5;
 
 const MONTHS: [&str; 12] = [
@@ -32,7 +33,12 @@ pub fn render_contribution_grid(w: &ContributionGridWidget, theme: Theme) -> Str
     let c = theme.colors();
     let tint = c.matrix_color;
     let font = c.font_family;
-    let ambient_rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x6161_4e21, "cr");
+    let (base_factor, flash_color) = if c.light {
+        (1.0, FLASH_COLOR_LIGHT)
+    } else {
+        (BASE_DARKEN, FLASH_COLOR)
+    };
+    let ambient_rain = backdrop::generate(&c, W, H, 0x6161_4e21, "cr");
 
     let cols = w.weeks.len().max(1) as i32;
     let grid_w = cols * PITCH - GAP;
@@ -68,7 +74,7 @@ pub fn render_contribution_grid(w: &ContributionGridWidget, theme: Theme) -> Str
             let y = GRID_TOP + row * PITCH;
             grid.push_str(&format!(
                 "<rect x=\"{x}\" y=\"{y}\" width=\"{CELL}\" height=\"{CELL}\" rx=\"2\" fill=\"{fill}\"/>",
-                fill = tint.recolor(&darken(&day.color, BASE_DARKEN), x as u32, W),
+                fill = tint.recolor(&darken(&day.color, base_factor), x as u32, W),
             ));
         }
     }
@@ -113,8 +119,8 @@ pub fn render_contribution_grid(w: &ContributionGridWidget, theme: Theme) -> Str
             let y = GRID_TOP + day.weekday as i32 * PITCH;
             let name = format!("cpulse{col_idx}_{row_idx}");
             let delay = base_delay + (row_idx - start_row) as f64 * row_step;
-            let base = tint.recolor(&darken(&day.color, BASE_DARKEN), x as u32, W);
-            let flash = tint.recolor(FLASH_COLOR, x as u32, W);
+            let base = tint.recolor(&darken(&day.color, base_factor), x as u32, W);
+            let flash = tint.recolor(flash_color, x as u32, W);
 
             pulse_css.push_str(&format!(
                 "@keyframes {name}{{0%{{fill:{base}}}5%{{fill:{flash}}}18%{{fill:{base}}}100%{{fill:{base}}}}}",
