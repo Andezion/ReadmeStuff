@@ -1,4 +1,4 @@
-use crate::{helpers::fmt_num, matrix, theme::Theme};
+use crate::{helpers::fmt_num, backdrop, theme::Theme};
 use readme_stuff_aggregator::widgets::LcSolvedWidget;
 
 const W: u32 = 495;
@@ -12,7 +12,7 @@ const LC_HARD: &str = "#ff375f";
 pub fn render_lc_solved(w: &LcSolvedWidget, theme: Theme) -> String {
     let c = theme.colors();
     let font = c.font_family;
-    let rain = matrix::generate(W, H, c.matrix_color, c.matrix_opacity, 0x1C00_0001, "lcs");
+    let rain = backdrop::generate(&c, W, H, 0x1C00_0001, "lcs");
 
     let total_str = fmt_num(w.total as u64);
 
